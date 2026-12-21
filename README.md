@@ -1,16 +1,40 @@
-# monkeypatchlist
+<div align="center">
 
-monkeypatchlist is a CI gate for the browser platform. It scans your deployed JavaScript statically, finds the code that changes native browser and ECMAScript APIs, says which package or source file that code came from, and tells you what changed since the baseline you last accepted:
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.svg">
+  <img src="docs/assets/logo-light.svg" alt="monkeypatchlist" width="440">
+</picture>
 
-> What changed the browser platform, who introduced it, and is that change new?
+### Code review for `window`.
 
-**Release 1 is an early release.** It models Chromium's behaviour, it is slow on large bundles (see [Performance](#performance)), and it has rough edges. Please [report what you find](https://github.com/adammedford/monkeypatchlist/issues).
+Every change your bundle makes to native browser and ECMAScript APIs: found, attributed to the package that made it, and gated in CI.
+
+[![npm](https://img.shields.io/npm/v/monkeypatchlist?color=1a7f37&label=npm)](https://www.npmjs.com/package/monkeypatchlist)
+[![CI](https://github.com/adammedford/monkeypatchlist/actions/workflows/ci.yml/badge.svg)](https://github.com/adammedford/monkeypatchlist/actions/workflows/ci.yml)
+[![Node.js](https://img.shields.io/badge/node-%E2%89%A524-1a7f37)](https://nodejs.org/)
+[![License](https://img.shields.io/badge/license-Apache--2.0-59636e)](LICENSE)
+[![Offline](https://img.shields.io/badge/offline-executes%20nothing%20it%20scans-59636e)](docs/limitations.md)
+
+</div>
+
+---
+
+<h3 align="center">What changed the browser platform, who introduced it, and is that change new?</h3>
+
+<p align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/hero-dark.svg">
+  <img src="docs/assets/hero-light.svg" alt="A dependency upgrade starts wrapping XMLHttpRequest.prototype.open. The CI gate fails and names @example/telemetry 2.0.0, its previous version 1.4.0, and the source line." width="860">
+</picture>
+</p>
+
+<p align="center"><sub>A dependency upgrade starts wrapping <code>XMLHttpRequest.prototype.open</code>. CI fails and names the package, both versions and the line. Excerpt of <a href="#quickstart">Quickstart</a> step 4.</sub></p>
 
 ## Why
 
-Monitoring SDKs, polyfills, zone libraries and your own code all reach into the platform the rest of the page shares. They wrap `fetch`, replace `history.pushState`, patch `XMLHttpRequest.prototype.open` and add methods to `Array.prototype`. Each change is usually deliberate, but it is rarely reviewed. A dependency upgrade can start wrapping a new API without a line of your code changing, and when something breaks in production, nobody knows which bundled package hooks `fetch`.
-
-monkeypatchlist turns those changes into reviewed changes. You commit a baseline of the platform mutations your app makes today, and CI fails when a build adds a new one or changes an existing one. It names every mutation the same way on every build, so a rebuild, a renamed chunk or a new minifier never shows up as a change, and it reports what it couldn't analyze instead of passing silently.
+- **Your page shares one platform.** Monitoring SDKs, polyfills, zone libraries and your own code wrap `fetch`, replace `history.pushState`, patch `XMLHttpRequest.prototype.open` and add methods to `Array.prototype`.
+- **Those changes go unreviewed.** Each is usually deliberate, but a dependency upgrade can start wrapping a new API without a line of your code changing, and when production breaks, nobody knows which bundled package hooks `fetch`.
+- **monkeypatchlist makes them reviewed changes.** Commit a baseline of the platform mutations your app makes today, and CI fails when a build adds or changes one. Every mutation is named the same way on every build, so a rebuild, a renamed chunk or a new minifier never shows up as a change, and every report says what it couldn't analyze instead of passing silently.
 
 ## Install
 
@@ -20,9 +44,8 @@ npm i -D monkeypatchlist
 
 monkeypatchlist needs Node.js 24 or later. It runs offline by default and executes none of the code it scans.
 
-## Performance
-
-Release 1's analyzer is slow, and scan time grows faster than bundle size. On an Apple M4 Pro, the SDK and polyfill builds in the validation corpus each scan in seconds to a few minutes. A synthetic 1 MB bundle took about 6 minutes, and a 2.5 MB bundle took about 10 hours. Try it on your own build before you add it to CI. A faster analyzer is planned. [Limitations](docs/limitations.md) has the measured numbers.
+> [!NOTE]
+> Release 1 is an early release: it models Chromium, and it is slow on large bundles. Read [Status and performance](#status-and-performance) before you add it to CI.
 
 ## Quickstart
 
@@ -109,6 +132,9 @@ The quickstart's build is the example in [docs/examples/storefront](docs/example
 
 This is monkeypatchlist's report for a Vite build of an app that imports the [`whatwg-fetch`](https://github.com/JakeChampion/fetch) polyfill, from the validation corpus monkeypatchlist is tested against. The polyfill installs `fetch`, `Headers`, `Request` and `Response` only where the browser lacks them, which the scan reports as `guarded-native-absence`:
 
+<details>
+<summary>Show the scan of a Vite build that imports <code>whatwg-fetch</code></summary>
+
 <!-- docs-test: corpus dist/vite/whatwg-fetch/maps -->
 ```sh
 npx monkeypatchlist scan dist/vite/whatwg-fetch/maps --map https://app.corpus.test/=.
@@ -159,6 +185,8 @@ Ineffective writes 0
 Gate  not run (no --fail-on)
 ```
 
+</details>
+
 ## What it covers
 
 - **Tested on webpack, Vite, Rollup and esbuild.** monkeypatchlist reads build output, not bundler metadata, and recovers module structure from the code itself. Builds from other bundlers may scan with some modules left unlinked (see [Limitations](docs/limitations.md)).
@@ -167,6 +195,13 @@ Gate  not run (no --fail-on)
 - **Honest coverage.** Every report says whether the scan was `complete`, and lists what it could not analyze.
 
 It does not run your code, crawl live sites, or look for malware. [Limitations](docs/limitations.md) lists what it can't see.
+
+## Status and performance
+
+> [!WARNING]
+> **Release 1 is an early release.** It models Chromium's behaviour, it is slow on large bundles, and it has rough edges. Please [report what you find](https://github.com/adammedford/monkeypatchlist/issues).
+
+Release 1's analyzer is slow, and scan time grows faster than bundle size. On an Apple M4 Pro, the SDK and polyfill builds in the validation corpus each scan in seconds to a few minutes. A synthetic 1 MB bundle took about 6 minutes, and a 2.5 MB bundle took about 10 hours. Try it on your own build before you add it to CI. A faster analyzer is planned. [Limitations](docs/limitations.md) has the measured numbers.
 
 ## Documentation
 
